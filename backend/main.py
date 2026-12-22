@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, PlainTextResponse
 from .routes import ctf_routes, platform_routes
 from .database import init_db
+from .flags import flag
 from .platform_db import init_platform_db
 from collections import defaultdict, deque
 from threading import Lock
@@ -86,13 +87,15 @@ async def rate_limit_middleware(request: Request, call_next):
 # Reto 9: Information Disclosure en errores (405 Method Not Allowed)
 @app.exception_handler(405)
 async def method_not_allowed_handler(request: Request, exc: HTTPException):
-    headers = {"X-Backend-Flag": "bxf{1nf0_d1scl0sur3_1n_3rr0rs}"}
+    headers = {"X-Backend-Flag": flag("W08")}
     return JSONResponse(
         status_code=405,
         content={"detail": "Method Not Allowed - Did you look at the headers?"},
         headers=headers
     )
 
+# La web enlaza los retos en /api/v1; /api/v1/ctf-lab se mantiene como alias.
+app.include_router(ctf_routes.router, prefix="/api/v1")
 app.include_router(ctf_routes.router, prefix="/api/v1/ctf-lab")
 app.include_router(platform_routes.router, prefix="/api/v2/platform")
 

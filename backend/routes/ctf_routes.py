@@ -8,6 +8,7 @@ import time
 import random
 import os
 from ..database import get_db
+from ..flags import flag
 
 router = APIRouter()
 
@@ -56,7 +57,7 @@ def increment_rate_limit(ip: str):
 # Reto 1: Reconocimiento y Fuzzing (Hidden Endpoint)
 @router.get("/dev/secret", include_in_schema=False)
 def hidden_endpoint():
-    return {"message": "You found the hidden endpoint!", "flag": "bxf{fuzz1ng_1s_k3y_t0_d1sc0v3ry}"}
+    return {"message": "You found the hidden endpoint!", "flag": flag("W01")}
 
 # Reto 2: Insecure Direct Object Reference (IDOR)
 @router.get("/user/{user_id}")
@@ -71,7 +72,7 @@ def get_user(user_id: int):
             raise HTTPException(status_code=404, detail="User not found")
     
         if user['id'] == 1:
-            return {"message": "Admin area accessed!", "flag": user["flag"]}
+            return {"message": "Admin area accessed!", "flag": flag("W02")}
         return {"message": "User info", "user": user["username"]}
     finally:
         conn.close()
@@ -80,7 +81,7 @@ def get_user(user_id: int):
 @router.get("/internal-portal")
 def internal_portal(user_agent: Optional[str] = Header(default="")):
     if user_agent == "AdminBrowser/1.0":
-        return {"message": "Welcome Admin", "flag": "bxf{sp00f1ng_h34d3rs_1s_34sy}"}
+        return {"message": "Welcome Admin", "flag": flag("W03")}
     raise HTTPException(status_code=403, detail="Forbidden: You are not using AdminBrowser/1.0")
 
 # Reto 4: Bypass de Rate Limiting
@@ -109,14 +110,14 @@ def login_sql(credentials: LoginSqlite):
     pw = credentials.password
     # This is a mock SQLi, we don't actually run a vulnerable query here for safety
     if "OR 1=1" in pw.upper() or "OR '1'='1" in pw.upper():
-        return {"message": "Login successful Admin!", "flag": "bxf{sql1_byp4ss_m0ck3d_succ3ss}"}
+        return {"message": "Login successful Admin!", "flag": flag("W04")}
     return {"message": "Invalid credentials", "status": "failed"}
 
 # Reto 6: Path Traversal Restringido
 @router.get("/download")
 def download_file(file: str):
     if file == "../../../../etc/passwd":
-        return {"content": "root:x:0:0:root:/root:/bin/bash\nflag_user:x:1000:1000:bxf{p4th_tr4v3rs4l_3mul4t3d}:/home/flag:/bin/bash"}
+        return {"content": "root:x:0:0:root:/root:/bin/bash\nflag_user:x:1000:1000:" + flag("W05") + ":/home/flag:/bin/bash"}
     elif ".." in file:
         return {"content": "Access Denied. Nice try but only complete paths work!"}
     return {"message": "File not found"}
@@ -125,7 +126,7 @@ def download_file(file: str):
 @router.post("/ping")
 def ping_server(target: str = Form(...)):
     if "; cat flag.txt" in target or "| cat flag.txt" in target:
-        return {"output": "PING 8.8.8.8\n64 bytes from 8.8.8.8\n\nbxf{c0mm4nd_1nj3ct10n_s4f3ly_m0ck3d}"}
+        return {"output": "PING 8.8.8.8\n64 bytes from 8.8.8.8\n\n" + flag("W06")}
     return {"output": f"PING {target}\n64 bytes from {target}..."}
 
 # Reto 8: JWT Weak Secret
@@ -143,7 +144,7 @@ def verify_jwt(authorization: Optional[str] = Header(default="")):
     try:
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
         if payload.get("role") == "admin":
-            return {"message": "Welcome Admin!", "flag": "bxf{w34k_jwt_s3cr3t_cr4ck3d}"}
+            return {"message": "Welcome Admin!", "flag": flag("W07")}
         return {"message": f"Welcome {payload.get('user')}. You are only a {payload.get('role')}."}
     except jwt.InvalidTokenError:
         raise HTTPException(status_code=401, detail="Invalid signature")
@@ -160,7 +161,7 @@ def login_nosql(credentials: LoginNoSql):
     pw = credentials.password
     if isinstance(pw, dict):
         if "$ne" in pw or "$gt" in pw:
-            return {"message": "Auth bypassed via NoSQL injection!", "flag": "bxf{n0sql_j50n_byp4ss}"}
+            return {"message": "Auth bypassed via NoSQL injection!", "flag": flag("W09")}
     
     if pw == "admin_password_123":
         return {"message": "Logged in exactly"}
@@ -171,7 +172,7 @@ def login_nosql(credentials: LoginNoSql):
 @router.get("/internal/admin-flag", include_in_schema=False)
 def internal_admin_flag():
     # Only "local" requests can see this (simulated)
-    return {"message": "INTERNAL_ACCESS_GRANTED", "flag": "bxf{ssrf_1nt3rn4l_r3c0n_succ3ss}"}
+    return {"message": "INTERNAL_ACCESS_GRANTED", "flag": flag("W10")}
 
 @router.get("/fetch")
 def fetch_url(url: str):
@@ -254,7 +255,7 @@ def post_math_challenge(data: MathAnswer):
         return {
             "success": True,
             "message": "Incredible speed! Are you a bot?",
-            "flag": "bxf{m4th_4p1_scr1pt_m4st3r}"
+            "flag": flag("W11")
         }
         
     operators = ['+', '-', '*']
@@ -282,12 +283,12 @@ def post_math_challenge(data: MathAnswer):
 
 @router.get("/s1/unseen_path", include_in_schema=False)
 def s1_hidden_endpoint():
-    return {"message": "You found the traditional hidden endpoint for Season 1!", "flag": "bxf{r0b0ts_4re_n0t_h3lpful}"}
+    return {"message": "You found the traditional hidden endpoint for Season 1!", "flag": flag("W12")}
 
 @router.get("/s1/custom-auth")
 def s1_custom_auth(x_admin_auth: Optional[str] = Header(default="")):
     if x_admin_auth == "enabled":
-        return {"message": "X-Admin-Auth accepted!", "flag": "bxf{h34d3rs_can_b3_trust3d?}"}
+        return {"message": "X-Admin-Auth accepted!", "flag": flag("W13")}
     raise HTTPException(status_code=403, detail="Forbidden: Missing X-Admin-Auth: enabled")
 
 @router.get("/s1/search")
@@ -297,7 +298,7 @@ def s1_search(q: str):
         return {
             "results": [
                 {"id": 1, "name": "Public Data"},
-                {"id": 1337, "name": "SECRET_FLAG", "value": "bxf{un10n_bas3d_leak}"}
+                {"id": 1337, "name": "SECRET_FLAG", "value": flag("W14")}
             ]
         }
     return {"results": [{"id": 1, "name": "Public Data"}]}
@@ -313,7 +314,7 @@ def s1_profile(user_role: Optional[str] = None, request: Request = None):
              role = "admin"
     
     if role == "admin":
-        return {"message": "Welcome Great Administrator!", "flag": "bxf{c00k13_m0nster_appr0ves}"}
+        return {"message": "Welcome Great Administrator!", "flag": flag("W15")}
     return {"message": "Welcome guest. To see the flag, you must be 'admin'.", "hint": "Check your cookies."}
 
 @router.get("/s1/verify-token")
@@ -328,7 +329,7 @@ def s1_verify_jwt_none(authorization: Optional[str] = Header(default="")):
         if header.get("alg") == "none":
             payload = jwt.decode(token, options={"verify_signature": False})
             if payload.get("role") == "admin":
-                return {"message": "Algorithm NONE accepted!", "flag": "bxf{jwt_n0ne_is_danger0us}"}
+                return {"message": "Algorithm NONE accepted!", "flag": flag("W16")}
         
         # Normal path
         payload = jwt.decode(token, JWT_SECRET, algorithms=[JWT_ALGORITHM])
@@ -343,11 +344,11 @@ def s1_ping_v2(target: str = Form(...)):
     if any(f in target for f in forbidden):
         return {"output": "Malicious character detected! Filter active."}
     if "cat" in target and "flag" in target:
-         return {"output": "bxf{rce_w1thout_spac3s}"}
+         return {"output": flag("W17")}
     return {"output": f"Pinging {target}..."}
 
 @router.get("/s1/internal-metadata")
 def s1_ssrf_target(user_agent: str = Header(default="")):
     if "InternalFetcher/2.0" in user_agent:
-        return {"metadata": {"instance_id": "i-0987654321", "flag": "bxf{metadata_imds_v1_leak}"}}
+        return {"metadata": {"instance_id": "i-0987654321", "flag": flag("W18")}}
     return {"error": "Access Denied"}
