@@ -210,6 +210,9 @@ def fetch_url(url: str):
 # ----------------------------------------------------
 # RETO 21 / M21 : Programming - The Math API
 # ----------------------------------------------------
+# 100 respuestas encadenadas: con ~0,2 s de red por peticion, en 5 s no cabian.
+MATH_TIME_LIMIT = 60.0
+
 @router.get("/math-challenge")
 def get_math_challenge():
     operators = ['+', '-', '*']
@@ -231,7 +234,7 @@ def get_math_challenge():
     token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
     
     return {
-        "message": "Welcome to the Math API! Solve 100 equations within 5 seconds to get the flag.",
+        "message": "Welcome to the Math API! Solve 100 equations within 60 seconds to get the flag.",
         "equation": equation,
         "token": token
     }
@@ -243,8 +246,8 @@ def post_math_challenge(data: MathAnswer):
     except jwt.InvalidTokenError:
         return {"error": "Invalid token. Start with GET /math-challenge"}
         
-    if time.time() - payload.get("start_time", 0) > 5.0:
-        return {"error": "Too slow! Your session expired. Max 5 seconds total! Start over."}
+    if time.time() - payload.get("start_time", 0) > MATH_TIME_LIMIT:
+        return {"error": "Too slow! Your session expired. Max 60 seconds total! Start over."}
         
     if payload.get("ans") != data.answer:
         return {"error": "Wrong answer! Back to 0."}
